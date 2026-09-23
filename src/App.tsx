@@ -1,17 +1,20 @@
 import { useEffect, useState } from 'react';
-import { useLoans }    from './hooks/useLoans';
+import { BrowserRouter, Routes, Route, Navigate, useParams, useNavigate } from 'react-router-dom';
+import { useLoans } from './hooks/useLoans';
 import { usePayments } from './hooks/usePayments';
-import Header          from './components/layout/Header';
-import Layout          from './components/layout/Layout';
-import Dashboard       from './pages/Dashboard';
-import Loans           from './pages/Loans';
-import NewLoanModal    from './components/modals/NewLoanModal';
+import { useCobros } from './hooks/useCobros';
+import Header from './components/layout/Header';
+import Layout from './components/layout/Layout';
+import Dashboard from './pages/Dashboard';
+import Loans from './pages/Loans';
+import CobrosList from './pages/CobrosList';
+import NewLoanModal from './components/modals/NewLoanModal';
 import AddPaymentModal from './components/modals/AddPaymentModal';
 import EditClientModal from './components/modals/EditClientModal';
 import Login from './components/auth/Login';
 import { supabase } from './lib/supabase';
 import type { Client, Loan } from './types/loan.types';
-import { calculateLoanSummary, simulatePayment } from './lib/loanCalculations';
+import { calculateLoanSummary } from './lib/loanCalculations';
 
 type View = 'dashboard' | 'loans';
 type SearchType = 'name' | 'date';
@@ -48,24 +51,37 @@ export default function App() {
     return <Login />;
   }
 
-  return <AuthenticatedApp />;
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<HomeRoute />} />
+        <Route path="/cobro/:id" element={<CobroDashboard />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </BrowserRouter>
+  );
 }
 
-function AuthenticatedApp() {
-  const { loans, getClient, addLoan, updateLoanStatus, updateClient } = useLoans();
+function HomeRoute() {
+  const { cobros, loading, addCobro } = useCobros();
+  return <CobrosList cobros={cobros} loading={loading} onCreateCobro={addCobro} />;
+}
+
+function CobroDashboard() {
+  const { id: cobroId } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const { getCobro } = useCobros();
+  const { loans, getClient, addLoan, updateLoanStatus, updateClient } = useLoans(cobroId);
   const { payments, addPayment, deletePayment } = usePayments();
 
-  // Navegación
-  const [view, setView]               = useState<View>('dashboard');
+  const cobro = cobroId ? getCobro(cobroId) : undefined;
+
+  const [view, setView] = useState<View>('dashboard');
   const [selectedLoanId, setSelected] = useState<string | null>(null);
-
-  // Búsqueda
-  const [searchQuery, setSearchQuery]     = useState('');
-  const [searchType, setSearchType]       = useState<SearchType>('name');
-
-  // Modales
-  const [showNewLoan, setShowNewLoan]     = useState(false);
-  const [showPayment, setShowPayment]     = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchType, setSearchType] = useState<SearchType>('name');
+  const [showNewLoan, setShowNewLoan] = useState(false);
+  const [showPayment, setShowPayment] = useState(false);
   const [editingLoan, setEditingLoan] = useState<{ loan: Loan; client: Client } | null>(null);
 
   function handleSelectLoan(id: string) {
@@ -82,12 +98,9 @@ function AuthenticatedApp() {
     setSelected(null);
   }
 
-  // Para el modal de pago necesitamos el resumen del préstamo activo
-  const activeLoan    = selectedLoanId ? loans.find((l) => l.id === selectedLoanId) : null;
-  const activeClient  = activeLoan ? getClient(activeLoan.client_id) : undefined;
-  const activeSummary = activeLoan
-    ? calculateLoanSummary(activeLoan, payments)
-    : null;
+  const activeLoan = selectedLoanId ? loans.find((l) => l.id === selectedLoanId) : null;
+  const activeClient = activeLoan ? getClient(activeLoan.client_id) : undefined;
+  const activeSummary = activeLoan ? calculateLoanSummary(activeLoan, payments) : null;
 
   return (
     <>
@@ -102,6 +115,8 @@ function AuthenticatedApp() {
         loans={loans}
         getClient={getClient}
         onSelectLoan={handleSelectLoan}
+        cobroName={cobro?.name}
+        onBackToCobros={() => navigate('/')}
       />
 
       <Layout>
@@ -132,7 +147,14 @@ function AuthenticatedApp() {
             onBack={handleBack}
             onAddPayment={() => setShowPayment(true)}
             onDeletePayment={deletePayment}
-            onMarkPaid={(id) => updateLoanStatus(id, 'paid')}
+            onMarkPaid={(id) => {
+              const loan = loans.find((l) => l.id === id);
+              if (!loan) return;
+              const summary = calculateLoanSummary(loan, payments);
+              if (summary.isFullyPaid) {
+                updateLoanStatus(id, 'paid');
+              }
+            }}
             onEditClient={(loanId) => {
               const loan = loans.find((item) => item.id === loanId);
               const client = loan ? getClient(loan.client_id) : undefined;
@@ -144,7 +166,6 @@ function AuthenticatedApp() {
         )}
       </Layout>
 
-      {/* Modales */}
       {showNewLoan && (
         <NewLoanModal
           onSave={addLoan}
@@ -157,11 +178,16 @@ function AuthenticatedApp() {
           clientName={activeClient?.name ?? '—'}
           summary={activeSummary}
           onSave={async (form) => {
-            const sim = simulatePayment(activeSummary, parseFloat(form.amount));
             const result = await addPayment(activeLoan.id, form);
             if (!result) return;
-            if (sim.newDebt === 0) {
+            const allPaymentsForLoan = payments
+              .filter((p) => p.loan_id === activeLoan.id)
+              .concat(result);
+            const freshSummary = calculateLoanSummary(activeLoan, allPaymentsForLoan);
+            if (freshSummary.isFullyPaid) {
               await updateLoanStatus(activeLoan.id, 'paid');
+            } else if (activeLoan.status !== 'active') {
+              await updateLoanStatus(activeLoan.id, 'active');
             }
           }}
           onClose={() => setShowPayment(false)}

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Client, Loan } from '../../types/loan.types';
+import { toLocalDateTimeValue } from '../../lib/loanCalculations';
 
 interface EditClientModalProps {
   client: Client;
@@ -21,7 +22,7 @@ export default function EditClientModal({ client, loan, onSave, onClose }: EditC
   const [capital, setCapital] = useState(String(loan.capital));
   const [interestRate, setInterestRate] = useState(String(loan.interest_rate));
   const [months, setMonths] = useState(String(loan.months));
-  const [loanDate, setLoanDate] = useState(loan.loan_date.slice(0, 16));
+  const [loanDate, setLoanDate] = useState(toLocalDateTimeValue(new Date(loan.loan_date)));
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -43,7 +44,7 @@ export default function EditClientModal({ client, loan, onSave, onClose }: EditC
       capital: capitalValue,
       interest_rate: rateValue,
       months: monthsValue,
-      loan_date: loanDate,
+      loan_date: new Date(loanDate).toISOString(),
     });
     setSaving(false);
 

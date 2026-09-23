@@ -1,23 +1,25 @@
 import { useState } from 'react';
 import type { NewLoanForm } from '../../types/loan.types';
-import { formatCOP, getDayOfWeek } from '../../lib/loanCalculations';
+import { formatCOP, getDayOfWeek, toLocalDateTimeValue } from '../../lib/loanCalculations';
 
 interface NewLoanModalProps {
   onSave: (form: NewLoanForm) => void | Promise<void>;
   onClose: () => void;
 }
 
-const EMPTY_FORM: NewLoanForm = {
-  client_name:   '',
-  client_phone:  '',
-  capital:       '',
-  interest_rate: '',
-  months:        '2',
-  loan_date:     new Date().toISOString().slice(0, 16),
-};
+function createEmptyForm(): NewLoanForm {
+  return {
+    client_name:   '',
+    client_phone:  '',
+    capital:       '',
+    interest_rate: '',
+    months:        '2',
+    loan_date:     toLocalDateTimeValue(new Date()),
+  };
+}
 
 export default function NewLoanModal({ onSave, onClose }: NewLoanModalProps) {
-  const [form, setForm]     = useState<NewLoanForm>(EMPTY_FORM);
+  const [form, setForm]     = useState<NewLoanForm>(createEmptyForm);
   const [errors, setErrors] = useState<Partial<NewLoanForm>>({});
   const [saving, setSaving] = useState(false);
 

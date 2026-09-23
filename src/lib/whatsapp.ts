@@ -119,7 +119,7 @@ function getGreeting(): string {
 
 function addMonths(date: Date, months: number): Date {
   const result = new Date(date);
-  result.setMonth(result.getMonth() + months);
+  result.setDate(result.getDate() + months * 30);
   return result;
 }
 
@@ -151,7 +151,7 @@ export function buildWhatsAppReceiptUrl(data: WhatsAppReceiptData): string {
 
   // Fechas
   const fechaInicio = new Date(loan.loan_date);
-  const fechaTermina = addMonths(fechaInicio, 2);
+  const fechaTermina = addMonths(fechaInicio, loan.months);
   const hoy = new Date();
   const diasFaltantes = daysBetween(hoy, fechaTermina);
 
@@ -163,7 +163,7 @@ export function buildWhatsAppReceiptUrl(data: WhatsAppReceiptData): string {
     `${getGreeting()}`,
     `*${clientName.toUpperCase()}*`,
     ``,
-    `⏱ *Plazo:* 2 MESES`,
+    `⏱ *Plazo:* ${loan.months} MESES (${loan.months * 30} DÍAS)`,
     `📅 *INICIO PRESTAMO:* ${fechaInicioStr} | *VALOR:* ${formatCOP(valorTotalInicial)}`,
     `🏁 *TERMINA PRESTAMO:* ${fechaTerminaStr} | *ABONOS:* ${formatCOP(totalAbonos)} | *SALDO:* ${formatCOP(balances.totalDebt)}`,
     ``,

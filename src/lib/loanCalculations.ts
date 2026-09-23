@@ -67,6 +67,7 @@ export function calculateLoanSummary(
     totalPaid,
     totalDebt: Math.max(0, totalDebt),
     progressPct,
+    isFullyPaid: totalDebt <= 0,
   };
 }
 
@@ -81,13 +82,27 @@ export function simulatePayment(
   const toInterest = Math.min(amount, summary.interestPending);
   const remaining = amount - toInterest;
   const toCapital = Math.min(remaining, summary.capitalPending);
-  const newDebt = Math.max(0, summary.totalDebt - amount);
+  const newInterestPending = Math.max(0, summary.interestPending - toInterest);
+  const newCapitalPending = Math.max(0, summary.capitalPending - toCapital);
+  const newDebt = newInterestPending + newCapitalPending;
   return { toInterest, toCapital, newDebt };
 }
 
 /** Retorna el día de la semana en español para una fecha ISO. */
 export function getDayOfWeek(isoDate: string): string {
   return DAYS_ES[new Date(isoDate).getDay()];
+}
+
+/** Formatea una Date como valor LOCAL para input datetime-local (YYYY-MM-DDTHH:mm). */
+export function toLocalDateTimeValue(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+/** Formatea una Date como fecha LOCAL YYYY-MM-DD para input date. */
+export function toLocalDateValue(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
 /** Formatea un número como moneda COP sin decimales. */
@@ -116,9 +131,12 @@ export function formatDate(isoDate: string): string {
  *   - "15/03/2024"→ coincide exactamente
  */
 export function matchDateQuery(isoDate: string, query: string): boolean {
-  const datePart = isoDate?.slice(0, 10);
-  if (!datePart) return false;
-  const [year, month, day] = datePart.split('-');
+  if (!isoDate) return false;
+  const d = new Date(isoDate);
+  if (Number.isNaN(d.getTime())) return false;
+  const day = String(d.getDate()).padStart(2, '0');
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const year = String(d.getFullYear());
   const parts = query.split('/');
   if (parts.length === 1 && parts[0]) return day === parts[0];
   if (parts.length === 2) return day === parts[0] && month === parts[1];

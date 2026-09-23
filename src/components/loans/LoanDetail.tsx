@@ -50,10 +50,10 @@ export default function LoanDetail({
               </button>
             )}
             <p className="text-sm text-gray-400 mt-0.5">
-              {loan.day_of_week}, {formatDate(loan.loan_date)} · Tasa {loan.interest_rate}%/mes · 2 meses
+              {loan.day_of_week}, {formatDate(loan.loan_date)} · Tasa {loan.interest_rate}%/mes · {loan.months} meses
             </p>
           </div>
-          {loan.status === 'active' && (
+          {loan.status === 'active' && summary.isFullyPaid && (
             <button
               onClick={onMarkPaid}
               className="shrink-0 text-xs bg-green-50 text-green-700 border border-green-200

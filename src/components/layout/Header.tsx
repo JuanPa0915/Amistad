@@ -16,6 +16,8 @@ interface HeaderProps {
   loans: Loan[];
   getClient: (id: string) => Client | undefined;
   onSelectLoan: (id: string) => void;
+  cobroName?: string;
+  onBackToCobros?: () => void;
 }
 
 const NAV_ITEMS: { id: View; label: string }[] = [
@@ -54,6 +56,7 @@ export default function Header({
   currentView, onViewChange, onNewLoan,
   searchQuery, searchType, onSearchChange, onSearchTypeChange,
   loans, getClient, onSelectLoan,
+  cobroName, onBackToCobros,
 }: HeaderProps) {
   const [focused, setFocused] = React.useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -92,14 +95,28 @@ export default function Header({
     <header className="bg-white border-b border-gray-100 sticky top-0 z-30">
       <div className="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
 
-        {/* Logo */}
-        <div className="shrink-0">
+        {/* Logo + Cobro name */}
+        <div className="shrink-0 flex items-center gap-2">
+          {onBackToCobros && (
+            <button
+              onClick={onBackToCobros}
+              className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-50 transition-colors"
+              title="Volver a cobros"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+              </svg>
+            </button>
+          )}
           <div className="w-7 h-7 rounded-lg bg-blue-600 flex items-center justify-center">
             <svg className="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
                 d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
           </div>
+          {cobroName && (
+            <span className="text-sm font-semibold text-gray-900 hidden sm:inline">{cobroName}</span>
+          )}
         </div>
 
         {/* Nav tabs */}

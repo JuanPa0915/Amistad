@@ -3,15 +3,18 @@ import type { Client, Loan, NewLoanForm } from '../types/loan.types';
 import { getDayOfWeek } from '../lib/loanCalculations';
 import { supabase } from '../lib/supabase';
 
-export function useLoans() {
+export function useLoans(cobroId?: string | null) {
   const [clients, setClients] = useState<Client[]>([]);
   const [loans, setLoans]     = useState<Loan[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     fetchClients();
-    fetchLoans();
   }, []);
+
+  useEffect(() => {
+    fetchLoans();
+  }, [cobroId]);
 
   async function fetchClients() {
     const { data, error } = await supabase
@@ -27,10 +30,16 @@ export function useLoans() {
 
   async function fetchLoans() {
     setLoading(true);
-    const { data, error } = await supabase
+    let query = supabase
       .from('loans')
       .select('*')
       .order('created_at', { ascending: false });
+
+    if (cobroId) {
+      query = query.eq('cobro_id', cobroId);
+    }
+
+    const { data, error } = await query;
     if (error) {
       console.error('Error fetching loans:', error);
       return;
@@ -94,12 +103,13 @@ export function useLoans() {
 
     const newLoan = {
       client_id:       clientId,
+      cobro_id:        cobroId || null,
       capital,
       delivery_amount: capital * 0.96,
       interest_rate:   rate,
       months:          monthsNum,
       total_interest:  capital * (rate / 100) * monthsNum,
-      loan_date:       form.loan_date,
+      loan_date:       new Date(form.loan_date).toISOString(),
       day_of_week:     getDayOfWeek(form.loan_date),
       status:          'active' as const,
     };
@@ -122,7 +132,7 @@ export function useLoans() {
       console.error('Error adding loan:', e);
       throw e;
     }
-  }, []);
+  }, [cobroId]);
 
   const updateLoanStatus = useCallback(
     async (loanId: string, status: Loan['status']) => {

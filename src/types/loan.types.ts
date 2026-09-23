@@ -1,5 +1,11 @@
 export type LoanStatus = 'active' | 'paid' | 'defaulted';
 
+export interface Cobro {
+  id: string;
+  name: string;
+  created_at?: string;
+}
+
 export interface Client {
   id: string;
   name: string;
@@ -11,6 +17,7 @@ export interface Client {
 export interface Loan {
   id: string;
   client_id: string;
+  cobro_id?: string | null;
   capital: number;
   delivery_amount: number;     // capital * 0.96
   interest_rate: number;       // % mensual
@@ -41,6 +48,7 @@ export interface LoanSummary {
   totalPaid: number;
   totalDebt: number;
   progressPct: number;         // 0-100
+  isFullyPaid: boolean;        // true SOLO cuando totalDebt <= 0
 }
 
 export interface NewLoanForm {

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { NewPaymentForm, LoanSummary } from '../../types/loan.types';
-import { formatCOP, simulatePayment } from '../../lib/loanCalculations';
+import { formatCOP, simulatePayment, toLocalDateValue } from '../../lib/loanCalculations';
 
 interface AddPaymentModalProps {
   clientName: string;
@@ -9,16 +9,18 @@ interface AddPaymentModalProps {
   onClose: () => void;
 }
 
-const EMPTY_FORM: NewPaymentForm = {
-  amount:       '',
-  payment_date: new Date().toISOString().slice(0, 10),
-  notes:        '',
-};
+function createEmptyForm(): NewPaymentForm {
+  return {
+    amount:       '',
+    payment_date: toLocalDateValue(new Date()),
+    notes:        '',
+  };
+}
 
 export default function AddPaymentModal({
   clientName, summary, onSave, onClose,
 }: AddPaymentModalProps) {
-  const [form, setForm]     = useState<NewPaymentForm>(EMPTY_FORM);
+  const [form, setForm]     = useState<NewPaymentForm>(createEmptyForm);
   const [errors, setErrors] = useState<Partial<NewPaymentForm>>({});
 
   const amount   = parseFloat(form.amount) || 0;
