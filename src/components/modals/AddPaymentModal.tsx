@@ -1,6 +1,12 @@
 import { useState } from 'react';
 import type { NewPaymentForm, LoanSummary } from '../../types/loan.types';
-import { formatCOP, simulatePayment, toLocalDateValue } from '../../lib/loanCalculations';
+import {
+  formatMoney,
+  groupThousands,
+  parseMoneyInput,
+  simulatePayment,
+  toLocalDateValue,
+} from '../../lib/loanCalculations';
 
 interface AddPaymentModalProps {
   clientName: string;
@@ -23,7 +29,8 @@ export default function AddPaymentModal({
   const [form, setForm]     = useState<NewPaymentForm>(createEmptyForm);
   const [errors, setErrors] = useState<Partial<NewPaymentForm>>({});
 
-  const amount   = parseFloat(form.amount) || 0;
+  // form.amount viene en miles de pesos; amount queda en pesos para los cálculos.
+  const amount   = parseMoneyInput(form.amount);
   const sim      = amount > 0 ? simulatePayment(summary, amount) : null;
   const isExcess = amount > summary.totalDebt;
 
@@ -71,15 +78,15 @@ export default function AddPaymentModal({
           <div className="grid grid-cols-3 gap-2 text-center mb-4">
             <div className="bg-amber-50 rounded-lg p-2">
               <p className="text-xs text-amber-500">Interés pend.</p>
-              <p className="text-xs font-bold text-amber-700">{formatCOP(summary.interestPending)}</p>
+              <p className="text-xs font-bold text-amber-700">{formatMoney(summary.interestPending)}</p>
             </div>
             <div className="bg-red-50 rounded-lg p-2">
               <p className="text-xs text-red-400">Capital pend.</p>
-              <p className="text-xs font-bold text-red-700">{formatCOP(summary.capitalPending)}</p>
+              <p className="text-xs font-bold text-red-700">{formatMoney(summary.capitalPending)}</p>
             </div>
             <div className="bg-gray-100 rounded-lg p-2">
               <p className="text-xs text-gray-500">Deuda total</p>
-              <p className="text-xs font-bold text-gray-800">{formatCOP(summary.totalDebt)}</p>
+              <p className="text-xs font-bold text-gray-800">{formatMoney(summary.totalDebt)}</p>
             </div>
           </div>
         </div>
@@ -90,22 +97,23 @@ export default function AddPaymentModal({
           {/* Monto */}
           <div>
             <label className="block text-xs font-medium text-gray-600 mb-1">
-              Monto del abono ($) <span className="text-red-500">*</span>
+              Monto del abono (miles $) <span className="text-red-500">*</span>
             </label>
             <input
               type="text"
               inputMode="numeric"
               placeholder="0"
-              value={form.amount.replace(/\B(?=(\d{3})+(?!\d))/g, '.')}
+              value={groupThousands(form.amount)}
               onChange={(e) => set('amount', e.target.value.replace(/\D/g, ''))}
               className={`w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-200 focus:outline-none
                 ${errors.amount ? 'border-red-400' : 'border-gray-200'}`}
               autoFocus
             />
+            <p className="text-[11px] text-gray-400 mt-1">Ej: 100 = $100.000</p>
             {errors.amount && <p className="text-xs text-red-500 mt-1">{errors.amount}</p>}
             {isExcess && amount > 0 && (
               <p className="text-xs text-amber-600 mt-1">
-                ⚠️ El abono supera la deuda. Solo se aplicarán {formatCOP(summary.totalDebt)}.
+                ⚠️ El abono supera la deuda. Solo se aplicarán {formatMoney(summary.totalDebt)}.
               </p>
             )}
           </div>
@@ -148,16 +156,16 @@ export default function AddPaymentModal({
               <div className="flex flex-col gap-1.5 text-xs">
                 <div className="flex justify-between">
                   <span className="text-gray-500">→ Cubre intereses primero</span>
-                  <span className="font-semibold text-amber-700">{formatCOP(sim.toInterest)}</span>
+                  <span className="font-semibold text-amber-700">{formatMoney(sim.toInterest)}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-gray-500">→ Descuenta capital</span>
-                  <span className="font-semibold text-red-700">{formatCOP(sim.toCapital)}</span>
+                  <span className="font-semibold text-red-700">{formatMoney(sim.toCapital)}</span>
                 </div>
                 <div className="border-t border-blue-200 pt-1.5 flex justify-between font-medium">
                   <span className="text-gray-600">Saldo tras abono</span>
                   <span className={sim.newDebt === 0 ? 'text-green-700' : 'text-gray-800'}>
-                    {sim.newDebt === 0 ? '✅ Pagado' : formatCOP(sim.newDebt)}
+                    {sim.newDebt === 0 ? '✅ Pagado' : formatMoney(sim.newDebt)}
                   </span>
                 </div>
               </div>

@@ -1,6 +1,11 @@
 import React from 'react';
 import type { Loan, Client, LoanSummary } from '../../types/loan.types';
-import { formatCOP, formatDate } from '../../lib/loanCalculations';
+import {
+  formatMoney,
+  formatDate,
+  getDaysUntilDue,
+  getLoanDueDate,
+} from '../../lib/loanCalculations';
 import { buildDebtReportUrl } from '../../lib/whatsapp';
 
 interface LoanCardProps {
@@ -9,6 +14,7 @@ interface LoanCardProps {
   summary: LoanSummary;
   onClick: () => void;
   onEditClient: () => void;
+  paidAt?: string;
 }
 
 const STATUS_STYLES = {
@@ -22,7 +28,14 @@ const STATUS_LABEL = {
   defaulted:'En mora',
 };
 
-export default function LoanCard({ loan, client, summary, onClick, onEditClient }: LoanCardProps) {
+export default function LoanCard({
+  loan, client, summary, onClick, onEditClient, paidAt,
+}: LoanCardProps) {
+  const daysUntilDue =
+    loan.status === 'active' && summary.totalDebt > 0 ? getDaysUntilDue(loan) : null;
+  const isOverdue = daysUntilDue !== null && daysUntilDue < 0;
+  const isNearDue = daysUntilDue !== null && daysUntilDue >= 0 && daysUntilDue <= 10;
+
   function handleWhatsApp(e: React.MouseEvent) {
     e.stopPropagation();
     if (!client?.phone) return;
@@ -69,8 +82,33 @@ export default function LoanCard({ loan, client, summary, onClick, onEditClient 
           <span className={`text-xs font-medium px-2 py-0.5 rounded-full border ${STATUS_STYLES[loan.status]}`}>
             {STATUS_LABEL[loan.status]}
           </span>
+          {isOverdue && (
+            <span
+              className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-red-100 text-red-700"
+              title={`Venció el ${formatDate(getLoanDueDate(loan).toISOString())}`}
+            >
+              {daysUntilDue === -1 ? 'Vencido hace 1 día' : `Vencido hace ${Math.abs(daysUntilDue!)} días`}
+            </span>
+          )}
+          {isNearDue && (
+            <span
+              className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-amber-100 text-amber-700"
+              title={`Vence el ${formatDate(getLoanDueDate(loan).toISOString())}`}
+            >
+              {daysUntilDue === 0
+                ? 'Vence hoy'
+                : daysUntilDue === 1
+                  ? 'Vence mañana'
+                  : `Faltan ${daysUntilDue} días`}
+            </span>
+          )}
+          {loan.status === 'paid' && paidAt && (
+            <span className="text-[11px] text-blue-600 font-medium">
+              Pagado el {formatDate(paidAt)}
+            </span>
+          )}
           <p className="text-base font-semibold text-red-600">
-            {formatCOP(summary.totalDebt)}
+            {formatMoney(summary.totalDebt)}
           </p>
           <p className="text-xs text-gray-400">deuda total</p>
           {client?.phone && (
@@ -93,15 +131,15 @@ export default function LoanCard({ loan, client, summary, onClick, onEditClient 
       <div className="grid grid-cols-3 gap-2 mb-3">
         <div className="bg-gray-50 rounded-lg p-2 text-center">
           <p className="text-xs text-gray-400 mb-0.5">Capital</p>
-          <p className="text-xs font-semibold text-gray-800">{formatCOP(loan.capital)}</p>
+          <p className="text-xs font-semibold text-gray-800">{formatMoney(loan.capital)}</p>
         </div>
         <div className="bg-amber-50 rounded-lg p-2 text-center">
           <p className="text-xs text-amber-500 mb-0.5">Interés pend.</p>
-          <p className="text-xs font-semibold text-amber-700">{formatCOP(summary.interestPending)}</p>
+          <p className="text-xs font-semibold text-amber-700">{formatMoney(summary.interestPending)}</p>
         </div>
         <div className="bg-red-50 rounded-lg p-2 text-center">
           <p className="text-xs text-red-400 mb-0.5">Capital pend.</p>
-          <p className="text-xs font-semibold text-red-700">{formatCOP(summary.capitalPending)}</p>
+          <p className="text-xs font-semibold text-red-700">{formatMoney(summary.capitalPending)}</p>
         </div>
       </div>
 
@@ -109,7 +147,7 @@ export default function LoanCard({ loan, client, summary, onClick, onEditClient 
       <div>
         <div className="flex justify-between text-xs text-gray-400 mb-1">
           <span>Progreso de pago</span>
-          <span>{summary.progressPct}% · {formatCOP(summary.totalPaid)} pagado</span>
+          <span>{summary.progressPct}% · {formatMoney(summary.totalPaid)} pagado</span>
         </div>
         <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
           <div

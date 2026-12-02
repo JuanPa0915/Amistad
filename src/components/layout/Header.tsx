@@ -1,6 +1,6 @@
 import React, { useRef, useEffect } from 'react';
 import type { Loan, Client } from '../../types/loan.types';
-import { formatCOP, formatDate } from '../../lib/loanCalculations';
+import { formatMoney, formatDate } from '../../lib/loanCalculations';
 
 type View = 'dashboard' | 'loans';
 type SearchType = 'name' | 'date';
@@ -21,7 +21,7 @@ interface HeaderProps {
 }
 
 const NAV_ITEMS: { id: View; label: string }[] = [
-  { id: 'dashboard', label: 'Dashboard' },
+  { id: 'dashboard', label: 'Clientes' },
   { id: 'loans',     label: 'Préstamos' },
 ];
 
@@ -209,7 +209,7 @@ export default function Header({
                           {client?.name ?? '—'}
                         </p>
                         <p className="text-xs text-gray-400 mt-0.5">
-                          {formatCOP(loan.capital)} · {formatDate(loan.loan_date)}
+                          {formatMoney(loan.capital)} · {formatDate(loan.loan_date)}
                         </p>
                       </div>
                       <span className={`shrink-0 text-xs font-medium px-2 py-0.5 rounded-full ${STATUS_COLOR[loan.status]}`}>

@@ -1,5 +1,5 @@
 import type { Payment, Loan, Client, LoanSummary } from '../../types/loan.types';
-import { formatCOP, formatDate } from '../../lib/loanCalculations';
+import { formatMoney, formatDate } from '../../lib/loanCalculations';
 import { buildWhatsAppReceiptUrl } from '../../lib/whatsapp';
 
 interface PaymentTimelineProps {
@@ -54,11 +54,11 @@ export default function PaymentTimeline({
       <div className="grid grid-cols-2 gap-2 mb-4">
         <div className="bg-green-50 rounded-lg p-2.5 text-center">
           <p className="text-xs text-green-600 mb-0.5">Total abonado</p>
-          <p className="text-sm font-bold text-green-700">{formatCOP(summary.totalPaid)}</p>
+          <p className="text-sm font-bold text-green-700">{formatMoney(summary.totalPaid)}</p>
         </div>
         <div className="bg-red-50 rounded-lg p-2.5 text-center">
           <p className="text-xs text-red-500 mb-0.5">Saldo pendiente</p>
-          <p className="text-sm font-bold text-red-700">{formatCOP(summary.totalDebt)}</p>
+          <p className="text-sm font-bold text-red-700">{formatMoney(summary.totalDebt)}</p>
         </div>
       </div>
 
@@ -94,7 +94,7 @@ export default function PaymentTimeline({
                   <div className="flex items-start justify-between gap-2 mb-2">
                     <div>
                       <p className="text-sm font-semibold text-gray-900">
-                        {formatCOP(payment.amount)}
+                        {formatMoney(payment.amount)}
                       </p>
                       <p className="text-xs text-gray-400">
                         {formatDate(payment.payment_date)}

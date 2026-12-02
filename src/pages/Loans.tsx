@@ -1,6 +1,6 @@
 import React from 'react';
 import type { Loan, Client, Payment } from '../types/loan.types';
-import { calculateLoanSummary, matchDateQuery } from '../lib/loanCalculations';
+import { calculateLoanSummary, formatMoney, matchDateQuery } from '../lib/loanCalculations';
 import LoanCard from '../components/loans/LoanCard';
 import LoanDetail from '../components/loans/LoanDetail';
 
@@ -59,6 +59,15 @@ export default function Loans({
     );
   }
 
+  // Último abono por préstamo (sirve para ordenar y mostrar el historial)
+  const lastPaymentByLoan = new Map<string, string>();
+  for (const payment of payments) {
+    const current = lastPaymentByLoan.get(payment.loan_id);
+    if (!current || new Date(payment.payment_date).getTime() > new Date(current).getTime()) {
+      lastPaymentByLoan.set(payment.loan_id, payment.payment_date);
+    }
+  }
+
   // Filtrar préstamos según el selector, día y búsqueda
   const filtered = loans.filter((l) => {
     if (filter === 'Activos') { if (l.status !== 'active') return false; }
@@ -73,13 +82,48 @@ export default function Loans({
     return matchDateQuery(l.loan_date!, searchQuery);
   });
 
+  // En el historial, mostrar primero los pagados más recientemente.
+  if (filter === 'Pagados') {
+    filtered.sort((a, b) => {
+      const aDate = lastPaymentByLoan.get(a.id) ?? a.loan_date;
+      const bDate = lastPaymentByLoan.get(b.id) ?? b.loan_date;
+      return new Date(bDate).getTime() - new Date(aDate).getTime();
+    });
+  }
+
+  // Totales del historial de pagados (sin importar la búsqueda)
+  const paidLoans = loans.filter((l) => l.status === 'paid');
+  const paidTotal = paidLoans.reduce(
+    (sum, loan) => sum + calculateLoanSummary(loan, payments).totalPaid,
+    0,
+  );
+
   return (
     <div>
       {/* Header de la sección */}
       <div className="mb-4">
         <h1 className="text-lg font-semibold text-gray-900">Préstamos</h1>
-        <p className="text-sm text-gray-400">{loans.length} en total</p>
+        <p className="text-sm text-gray-400">
+          {loans.length} en total · montos en miles de pesos
+        </p>
       </div>
+
+      {/* Resumen del historial de pagados */}
+      {filter === 'Pagados' && (
+        <div className="bg-white border border-gray-100 rounded-xl p-4 mb-3 flex items-center justify-between gap-4">
+          <div>
+            <h2 className="text-sm font-semibold text-gray-800">Historial de préstamos pagados</h2>
+            <p className="text-xs text-gray-400 mt-0.5">
+              {paidLoans.length} préstamo{paidLoans.length !== 1 ? 's' : ''} finalizado{paidLoans.length !== 1 ? 's' : ''}
+              {searchQuery ? ` · ${filtered.length} en la búsqueda` : ''}
+            </p>
+          </div>
+          <div className="text-right shrink-0">
+            <p className="text-xs text-gray-400">Total recaudado</p>
+            <p className="text-sm font-semibold text-green-700">{formatMoney(paidTotal)}</p>
+          </div>
+        </div>
+      )}
 
       {/* Filtros de estado */}
       <div className="flex gap-1 mb-3 bg-gray-100 p-1 rounded-lg w-fit">
@@ -128,7 +172,9 @@ export default function Loans({
       {filtered.length === 0 ? (
         <div className="bg-white rounded-xl border border-gray-100 p-10 text-center">
           <p className="text-sm text-gray-400">
-            No hay préstamos en esta categoría.
+            {filter === 'Pagados'
+              ? 'Todavía no hay préstamos pagados en el historial.'
+              : 'No hay préstamos activos en esta categoría.'}
           </p>
         </div>
       ) : (
@@ -144,6 +190,7 @@ export default function Loans({
                 summary={summary}
                 onClick={() => onSelectLoan(loan.id)}
                 onEditClient={() => onEditClient(loan.id)}
+                paidAt={loan.status === 'paid' ? lastPaymentByLoan.get(loan.id) : undefined}
               />
             );
           })}

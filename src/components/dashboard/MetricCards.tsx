@@ -1,5 +1,5 @@
 import React from 'react';
-import { formatCOP } from '../../lib/loanCalculations';
+import { formatMoney } from '../../lib/loanCalculations';
 
 interface MetricCardsProps {
   activeCount: number;
@@ -67,7 +67,7 @@ export default function MetricCards({
 
       <MetricCard
         label="Capital colocado"
-        value={formatCOP(totalCapital)}
+        value={formatMoney(totalCapital)}
         sub="en préstamos activos"
         color="gray"
         icon={
@@ -80,7 +80,7 @@ export default function MetricCards({
 
       <MetricCard
         label="Saldo por cobrar"
-        value={formatCOP(totalDebt)}
+        value={formatMoney(totalDebt)}
         sub="capital + intereses"
         color="red"
         icon={
@@ -93,7 +93,7 @@ export default function MetricCards({
 
       <MetricCard
         label="Total recaudado"
-        value={formatCOP(totalCollected)}
+        value={formatMoney(totalCollected)}
         sub={`${collectionPct}% del total esperado`}
         color="green"
         icon={

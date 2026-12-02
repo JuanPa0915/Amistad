@@ -1,5 +1,5 @@
 import type { Loan, Payment } from '../types/loan.types';
-import { formatCOP } from './loanCalculations';
+import { formatFullCOP } from './loanCalculations';
 
 /* ─── Tipos ───────────────────────────────────────────────────────────────── */
 
@@ -39,15 +39,15 @@ export function buildDebtReportUrl(data: DebtReportData): string {
     `👤 *Cliente:* ${clientName}`,
     ``,
     ` *Información del Préstamo:*`,
-    `• Capital Inicial: ${formatCOP(loan.capital)}`,
-    `• Intereses Totales Esperados: ${formatCOP(totalInterest)}`,
+    `• Capital Inicial: ${formatFullCOP(loan.capital)}`,
+    `• Intereses Totales Esperados: ${formatFullCOP(totalInterest)}`,
     ``,
     `---`,
     ` *RESUMEN DE SALDOS ACTUALES* `,
-    ` Saldo Intereses Pendiente: ${formatCOP(currentBalances.interestPending)}`,
-    ` Saldo Capital Pendiente: ${formatCOP(currentBalances.capitalPending)}`,
+    ` Saldo Intereses Pendiente: ${formatFullCOP(currentBalances.interestPending)}`,
+    ` Saldo Capital Pendiente: ${formatFullCOP(currentBalances.capitalPending)}`,
     ``,
-    ` *TOTAL DEUDA PENDIENTE:* ${formatCOP(totalDebt)}`,
+    ` *TOTAL DEUDA PENDIENTE:* ${formatFullCOP(totalDebt)}`,
     ``,
     `*Nota:* Este es un reporte general de su deuda a la fecha actual.`,
   ].join('\n');
@@ -164,8 +164,8 @@ export function buildWhatsAppReceiptUrl(data: WhatsAppReceiptData): string {
     `*${clientName.toUpperCase()}*`,
     ``,
     `⏱ *Plazo:* ${loan.months} MESES (${loan.months * 30} DÍAS)`,
-    `📅 *INICIO PRESTAMO:* ${fechaInicioStr} | *VALOR:* ${formatCOP(valorTotalInicial)}`,
-    `🏁 *TERMINA PRESTAMO:* ${fechaTerminaStr} | *ABONOS:* ${formatCOP(totalAbonos)} | *SALDO:* ${formatCOP(balances.totalDebt)}`,
+    `📅 *INICIO PRESTAMO:* ${fechaInicioStr} | *VALOR:* ${formatFullCOP(valorTotalInicial)}`,
+    `🏁 *TERMINA PRESTAMO:* ${fechaTerminaStr} | *ABONOS:* ${formatFullCOP(totalAbonos)} | *SALDO:* ${formatFullCOP(balances.totalDebt)}`,
     ``,
     `⏳ *FALTAN (${diasFaltantes}) DIAS PARA TERMINAR EL CREDITO*`,
     ``,

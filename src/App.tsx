@@ -11,6 +11,7 @@ import CobrosList from './pages/CobrosList';
 import NewLoanModal from './components/modals/NewLoanModal';
 import AddPaymentModal from './components/modals/AddPaymentModal';
 import EditClientModal from './components/modals/EditClientModal';
+import LoanAlerts from './components/loans/LoanAlerts';
 import Login from './components/auth/Login';
 import { supabase } from './lib/supabase';
 import type { Client, Loan } from './types/loan.types';
@@ -63,8 +64,15 @@ export default function App() {
 }
 
 function HomeRoute() {
-  const { cobros, loading, addCobro } = useCobros();
-  return <CobrosList cobros={cobros} loading={loading} onCreateCobro={addCobro} />;
+  const { cobros, loading, addCobro, updateCobro } = useCobros();
+  return (
+    <CobrosList
+      cobros={cobros}
+      loading={loading}
+      onCreateCobro={addCobro}
+      onUpdateCobro={updateCobro}
+    />
+  );
 }
 
 function CobroDashboard() {
@@ -98,6 +106,26 @@ function CobroDashboard() {
     setSelected(null);
   }
 
+  async function handleDeletePayment(paymentId: string) {
+    const payment = payments.find((p) => p.id === paymentId);
+    const deleted = await deletePayment(paymentId);
+    if (!deleted || !payment) return;
+
+    const loan = loans.find((l) => l.id === payment.loan_id);
+    if (!loan) return;
+
+    const remainingPayments = payments.filter(
+      (p) => p.loan_id === loan.id && p.id !== paymentId,
+    );
+    const summary = calculateLoanSummary(loan, remainingPayments);
+
+    if (summary.isFullyPaid) {
+      await updateLoanStatus(loan.id, 'paid');
+    } else if (loan.status === 'paid') {
+      await updateLoanStatus(loan.id, 'active');
+    }
+  }
+
   const activeLoan = selectedLoanId ? loans.find((l) => l.id === selectedLoanId) : null;
   const activeClient = activeLoan ? getClient(activeLoan.client_id) : undefined;
   const activeSummary = activeLoan ? calculateLoanSummary(activeLoan, payments) : null;
@@ -120,6 +148,15 @@ function CobroDashboard() {
       />
 
       <Layout>
+        {!selectedLoanId && (
+          <LoanAlerts
+            loans={loans}
+            payments={payments}
+            getClient={getClient}
+            onSelectLoan={handleSelectLoan}
+          />
+        )}
+
         {view === 'dashboard' && (
           <Dashboard
             loans={loans}
@@ -146,7 +183,7 @@ function CobroDashboard() {
             onSelectLoan={handleSelectLoan}
             onBack={handleBack}
             onAddPayment={() => setShowPayment(true)}
-            onDeletePayment={deletePayment}
+            onDeletePayment={handleDeletePayment}
             onMarkPaid={(id) => {
               const loan = loans.find((l) => l.id === id);
               if (!loan) return;

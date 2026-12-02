@@ -105,13 +105,43 @@ export function toLocalDateValue(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
-/** Formatea un número como moneda COP sin decimales. */
-export function formatCOP(value: number): string {
+/**
+ * Formatea un valor EN PESOS para mostrarlo en MILES de pesos.
+ * Ej: 1.000.000 → "$ 1.000" y 1.500.000 → "$ 1.500".
+ * La base de datos y los cálculos siguen guardando pesos completos.
+ */
+export function formatMoney(value: number): string {
+  return new Intl.NumberFormat('es-CO', {
+    style: 'currency',
+    currency: 'COP',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format(value / 1000);
+}
+
+/** Formatea un valor completo en pesos (para mensajes externos). */
+export function formatFullCOP(value: number): string {
   return new Intl.NumberFormat('es-CO', {
     style: 'currency',
     currency: 'COP',
     maximumFractionDigits: 0,
   }).format(value);
+}
+
+/** Convierte lo escrito en un input (en miles) a pesos completos. */
+export function parseMoneyInput(raw: string): number {
+  const digits = raw.replace(/\D/g, '');
+  return digits ? parseInt(digits, 10) * 1000 : 0;
+}
+
+/** Convierte un valor en pesos a texto editable en miles (sin separadores). */
+export function toMoneyInputValue(value: number): string {
+  return String(Math.round(value / 1000));
+}
+
+/** Agrupa dígitos con puntos para mostrarlos dentro de un input. */
+export function groupThousands(raw: string): string {
+  return raw.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 }
 
 /** Formatea una fecha ISO como dd/mm/yyyy en español. */
@@ -121,6 +151,33 @@ export function formatDate(isoDate: string): string {
     month: '2-digit',
     year: 'numeric',
   });
+}
+
+/** Fecha de vencimiento del préstamo (mismo criterio de 30 días por mes). */
+export function getLoanDueDate(loan: Loan): Date {
+  const due = new Date(loan.loan_date);
+  due.setDate(due.getDate() + loan.months * 30);
+  return due;
+}
+
+/** Días que faltan para el vencimiento. Negativo = ya venció. */
+export function getDaysUntilDue(loan: Loan, now: Date = new Date()): number {
+  const due = getLoanDueDate(loan);
+  const dueDay = new Date(due.getFullYear(), due.getMonth(), due.getDate()).getTime();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  return Math.round((dueDay - today) / 86_400_000);
+}
+
+/** true si al préstamo le faltan 10 días o menos para vencer. */
+export function isDueSoon(loan: Loan, days = 10, now: Date = new Date()): boolean {
+  if (loan.status !== 'active') return false;
+  const remaining = getDaysUntilDue(loan, now);
+  return remaining >= 0 && remaining <= days;
+}
+
+/** true si el préstamo activo ya pasó su fecha de vencimiento. */
+export function isOverdue(loan: Loan, now: Date = new Date()): boolean {
+  return loan.status === 'active' && getDaysUntilDue(loan, now) < 0;
 }
 
 /**

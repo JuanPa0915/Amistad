@@ -50,8 +50,8 @@ export default function Dashboard({
   return (
     <div>
       <div className="mb-5">
-        <h1 className="text-lg font-semibold text-gray-900">Dashboard</h1>
-        <p className="text-sm text-gray-400">Resumen general de tu cartera de préstamos</p>
+        <h1 className="text-lg font-semibold text-gray-900">Clientes</h1>
+        <p className="text-sm text-gray-400">Resumen general de tu cartera · montos en miles de pesos</p>
       </div>
 
       <MetricCards

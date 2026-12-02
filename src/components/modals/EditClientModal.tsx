@@ -1,6 +1,11 @@
 import { useState } from 'react';
 import type { Client, Loan } from '../../types/loan.types';
-import { toLocalDateTimeValue } from '../../lib/loanCalculations';
+import {
+  groupThousands,
+  parseMoneyInput,
+  toLocalDateTimeValue,
+  toMoneyInputValue,
+} from '../../lib/loanCalculations';
 
 interface EditClientModalProps {
   client: Client;
@@ -19,7 +24,7 @@ interface EditClientModalProps {
 export default function EditClientModal({ client, loan, onSave, onClose }: EditClientModalProps) {
   const [name, setName] = useState(client.name);
   const [phone, setPhone] = useState(client.phone ?? '');
-  const [capital, setCapital] = useState(String(loan.capital));
+  const [capital, setCapital] = useState(toMoneyInputValue(loan.capital));
   const [interestRate, setInterestRate] = useState(String(loan.interest_rate));
   const [months, setMonths] = useState(String(loan.months));
   const [loanDate, setLoanDate] = useState(toLocalDateTimeValue(new Date(loan.loan_date)));
@@ -28,7 +33,7 @@ export default function EditClientModal({ client, loan, onSave, onClose }: EditC
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const capitalValue = Number(capital);
+    const capitalValue = parseMoneyInput(capital);
     const rateValue = Number(interestRate);
     const monthsValue = Number(months);
     if (!name.trim() || !phone.trim() || capitalValue <= 0 || rateValue <= 0 || monthsValue < 1 || !loanDate) {
@@ -72,6 +77,9 @@ export default function EditClientModal({ client, loan, onSave, onClose }: EditC
 
         <form onSubmit={handleSubmit}>
           <div className="p-5 flex flex-col gap-4">
+            <p className="text-[11px] text-gray-400">
+              Los montos se manejan en miles de pesos: 1.000 = $1.000.000.
+            </p>
             <label className="block text-xs font-medium text-gray-600">
               Nombre completo
               <input
@@ -83,8 +91,15 @@ export default function EditClientModal({ client, loan, onSave, onClose }: EditC
             </label>
             <div className="grid grid-cols-2 gap-3">
               <label className="block text-xs font-medium text-gray-600">
-                Préstamo ($)
-                <input type="number" min="1" value={capital} onChange={(event) => setCapital(event.target.value)} className="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-200 focus:outline-none" />
+                Préstamo (miles $)
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  placeholder="1.000"
+                  value={groupThousands(capital)}
+                  onChange={(event) => setCapital(event.target.value.replace(/\D/g, ''))}
+                  className="mt-1 w-full border border-gray-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-200 focus:outline-none"
+                />
               </label>
               <label className="block text-xs font-medium text-gray-600">
                 Tasa mensual (%)

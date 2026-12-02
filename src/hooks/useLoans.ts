@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import type { Client, Loan, NewLoanForm } from '../types/loan.types';
-import { getDayOfWeek } from '../lib/loanCalculations';
+import { getDayOfWeek, parseMoneyInput } from '../lib/loanCalculations';
 import { supabase } from '../lib/supabase';
 
 export function useLoans(cobroId?: string | null) {
@@ -54,7 +54,8 @@ export function useLoans(cobroId?: string | null) {
   );
 
   const addLoan = useCallback(async (form: NewLoanForm) => {
-    const capital     = parseFloat(form.capital);
+    // El formulario se llena en miles de pesos; en BD se guardan pesos completos.
+    const capital     = parseMoneyInput(form.capital);
     const rate        = parseFloat(form.interest_rate);
     const monthsNum   = parseInt(form.months) || 2;
     const clientName  = form.client_name.trim();

@@ -1,6 +1,12 @@
 import { useState } from 'react';
 import type { NewLoanForm } from '../../types/loan.types';
-import { formatCOP, getDayOfWeek, toLocalDateTimeValue } from '../../lib/loanCalculations';
+import {
+  formatMoney,
+  getDayOfWeek,
+  groupThousands,
+  parseMoneyInput,
+  toLocalDateTimeValue,
+} from '../../lib/loanCalculations';
 
 interface NewLoanModalProps {
   onSave: (form: NewLoanForm) => void | Promise<void>;
@@ -23,7 +29,8 @@ export default function NewLoanModal({ onSave, onClose }: NewLoanModalProps) {
   const [errors, setErrors] = useState<Partial<NewLoanForm>>({});
   const [saving, setSaving] = useState(false);
 
-  const capital  = parseFloat(form.capital)       || 0;
+  // form.capital viene en miles de pesos; capital queda en pesos para los cálculos.
+  const capital  = parseMoneyInput(form.capital);
   const rate     = parseFloat(form.interest_rate) || 0;
   const months   = parseInt(form.months)           || 2;
   const delivery = capital * 0.96;
@@ -119,17 +126,18 @@ export default function NewLoanModal({ onSave, onClose }: NewLoanModalProps) {
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-medium text-gray-600 mb-1">
-                Préstamo ($) <span className="text-red-500">*</span>
+                Préstamo (miles $) <span className="text-red-500">*</span>
               </label>
               <input
                 type="text"
                 inputMode="numeric"
-                placeholder="1.000.000"
-                value={form.capital.replace(/\B(?=(\d{3})+(?!\d))/g, '.')}
+                placeholder="1.000"
+                value={groupThousands(form.capital)}
                 onChange={(e) => set('capital', e.target.value.replace(/\D/g, ''))}
                 className={`w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-200 focus:outline-none
                   ${errors.capital ? 'border-red-400' : 'border-gray-200'}`}
               />
+              <p className="text-[11px] text-gray-400 mt-1">Ej: 1.000 = $1.000.000</p>
               {errors.capital && <p className="text-xs text-red-500 mt-1">{errors.capital}</p>}
             </div>
             <div>
@@ -194,11 +202,11 @@ export default function NewLoanModal({ onSave, onClose }: NewLoanModalProps) {
               </p>
               <div className="grid grid-cols-2 gap-2 text-sm">
                 {[
-                  { label: 'Préstamo solicitado',   value: formatCOP(capital),   color: 'text-gray-900' },
-                  { label: 'Monto a entregar (−4%)',value: formatCOP(delivery),  color: 'text-gray-900' },
-                  { label: 'Comisión cobrada',      value: formatCOP(capital * 0.04), color: 'text-green-700' },
-                  { label: `Intereses (${months} meses)`,   value: formatCOP(interest),  color: 'text-amber-700' },
-                  { label: 'Total a recibir',       value: formatCOP(total),     color: 'text-blue-800' },
+                  { label: 'Préstamo solicitado',   value: formatMoney(capital),   color: 'text-gray-900' },
+                  { label: 'Monto a entregar (−4%)',value: formatMoney(delivery),  color: 'text-gray-900' },
+                  { label: 'Comisión cobrada',      value: formatMoney(capital * 0.04), color: 'text-green-700' },
+                  { label: `Intereses (${months} meses)`,   value: formatMoney(interest),  color: 'text-amber-700' },
+                  { label: 'Total a recibir',       value: formatMoney(total),     color: 'text-blue-800' },
                   { label: '% interés total',       value: `${(rate * months).toFixed(0)}%`, color: 'text-blue-800' },
                 ].map((item) => (
                   <div key={item.label} className="bg-white rounded-lg p-2">

@@ -40,10 +40,30 @@ export function useCobros() {
     return data;
   }, []);
 
+  const updateCobro = useCallback(async (id: string, name: string) => {
+    const trimmed = name.trim();
+    if (!trimmed) throw new Error('El nombre del cobro es obligatorio');
+
+    const { data, error } = await supabase
+      .from('cobros')
+      .update({ name: trimmed })
+      .eq('id', id)
+      .select()
+      .single();
+
+    if (error) {
+      console.error('Error updating cobro:', error);
+      throw new Error(error.message);
+    }
+
+    setCobros((prev) => prev.map((c) => (c.id === id ? data : c)));
+    return data;
+  }, []);
+
   const getCobro = useCallback(
     (id: string) => cobros.find((c) => c.id === id),
     [cobros],
   );
 
-  return { cobros, loading, addCobro, getCobro };
+  return { cobros, loading, addCobro, updateCobro, getCobro };
 }

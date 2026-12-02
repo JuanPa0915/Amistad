@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import type { Payment, NewPaymentForm } from '../types/loan.types';
+import { parseMoneyInput } from '../lib/loanCalculations';
 import { supabase } from '../lib/supabase';
 
 export function usePayments() {
@@ -39,7 +40,8 @@ export function usePayments() {
   const addPayment = useCallback(async (loanId: string, form: NewPaymentForm) => {
     const newPayment = {
       loan_id:      loanId,
-      amount:       parseFloat(form.amount),
+      // El formulario se llena en miles de pesos; en BD se guardan pesos completos.
+      amount:       parseMoneyInput(form.amount),
       payment_date: form.payment_date,
       notes:        form.notes || null,
     };
@@ -67,10 +69,11 @@ export function usePayments() {
 
     if (error) {
       console.error('Error deleting payment:', error);
-      return;
+      return false;
     }
 
     setPayments((prev) => prev.filter((p) => p.id !== paymentId));
+    return true;
   }, []);
 
   return { payments, loading, getPaymentsForLoan, addPayment, deletePayment };
